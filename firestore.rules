@@ -1,0 +1,186 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidParamsMap(params) {
+      return params is map
+        && params.keys().size() <= 40
+        && params.sensorMode is string && params.sensorMode.size() <= 24
+        && params.sensorMode in ['hall_120', 'hall_60', 'sensorless']
+        && params.polePairs is int && params.polePairs >= 1 && params.polePairs <= 64
+        && params.nominalVoltage is number && params.nominalVoltage >= 48 && params.nominalVoltage <= 72
+        && params.maxMotorCurrentPct is number && params.maxMotorCurrentPct >= 10 && params.maxMotorCurrentPct <= 100
+        && params.maxBatteryCurrentPct is number && params.maxBatteryCurrentPct >= 10 && params.maxBatteryCurrentPct <= 100
+        && params.maxRpm is int && params.maxRpm >= 500 && params.maxRpm <= 25000
+        && params.speedLimitKmh is number && params.speedLimitKmh >= 10 && params.speedLimitKmh <= 220
+        && params.throttleCurve is list && params.throttleCurve.size() >= 2 && params.throttleCurve.size() <= 11
+        && params.throttleCurve[0] is map;
+    }
+
+    function isValidRideProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'modeTag', 'description', 'params', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'modeTag', 'description', 'params', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 48
+        && data.modeTag is string && data.modeTag.size() <= 24 && data.modeTag in ['Eco', 'Street', 'Sport', 'Track', 'Sensorless', 'Custom']
+        && data.description is string && data.description.size() <= 180
+        && isValidParamsMap(data.params)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTelemetrySession(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'profileName', 'durationSec', 'distanceKm',
+          'peakVoltage', 'minVoltage', 'peakCurrentA', 'peakPowerW',
+          'peakSpeedKmh', 'peakMotorTempC', 'peakCtrlTempC',
+          'avgEfficiencyPct', 'totalEnergyWh', 'samples', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'profileName', 'durationSec', 'distanceKm',
+          'peakVoltage', 'minVoltage', 'peakCurrentA', 'peakPowerW',
+          'peakSpeedKmh', 'peakMotorTempC', 'peakCtrlTempC',
+          'avgEfficiencyPct', 'totalEnergyWh', 'samples', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 64
+        && data.profileName is string && data.profileName.size() >= 1 && data.profileName.size() <= 48
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 86400
+        && data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 5000
+        && data.peakVoltage is number && data.peakVoltage >= 0 && data.peakVoltage <= 200
+        && data.minVoltage is number && data.minVoltage >= 0 && data.minVoltage <= 200
+        && data.peakCurrentA is number && data.peakCurrentA >= 0 && data.peakCurrentA <= 1000
+        && data.peakPowerW is number && data.peakPowerW >= 0 && data.peakPowerW <= 120000
+        && data.peakSpeedKmh is number && data.peakSpeedKmh >= 0 && data.peakSpeedKmh <= 300
+        && data.peakMotorTempC is number && data.peakMotorTempC >= -40 && data.peakMotorTempC <= 250
+        && data.peakCtrlTempC is number && data.peakCtrlTempC >= -40 && data.peakCtrlTempC <= 200
+        && data.avgEfficiencyPct is number && data.avgEfficiencyPct >= 0 && data.avgEfficiencyPct <= 100
+        && data.totalEnergyWh is number && data.totalEnergyWh >= 0 && data.totalEnergyWh <= 100000
+        && data.samples is list && data.samples.size() <= 120
+        && (data.samples.size() == 0 || data.samples[0] is map)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDashboardPreference(data, userId) {
+      return data.keys().hasAll(['ownerId', 'gaugeStyle', 'accentColor', 'darkMode', 'unitSystem', 'visibleWidgets', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'gaugeStyle', 'accentColor', 'darkMode', 'unitSystem', 'visibleWidgets', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.gaugeStyle is string && data.gaugeStyle.size() <= 16 && data.gaugeStyle in ['dial', 'bar', 'racepak']
+        && data.accentColor is string && data.accentColor.size() == 7 && data.accentColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.darkMode is bool
+        && data.unitSystem is string && data.unitSystem.size() <= 16 && data.unitSystem in ['metric', 'imperial']
+        && data.visibleWidgets is list && data.visibleWidgets.size() >= 1 && data.visibleWidgets.size() <= 12
+        && data.visibleWidgets[0] is string && data.visibleWidgets[0].size() <= 32
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidControllerOperator(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'role', 'vehicleLabel', 'kvdModel', 'canFlashParams', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'role', 'vehicleLabel', 'kvdModel', 'canFlashParams', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48
+        && data.role is string && data.role.size() <= 24 && data.role in ['Lead Tuner', 'Shop Tech', 'Rider']
+        && data.vehicleLabel is string && data.vehicleLabel.size() <= 64
+        && data.kvdModel is string && data.kvdModel.size() <= 32
+        && data.canFlashParams is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/profiles/{profileId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(profileId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(profileId)
+        && isValidRideProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(profileId)
+        && isValidRideProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'modeTag', 'description', 'params', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(profileId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/sessions/{sessionId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(sessionId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(sessionId)
+        && isValidTelemetrySession(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(sessionId)
+        && isValidTelemetrySession(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(sessionId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(prefId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(prefId)
+        && isValidDashboardPreference(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(prefId)
+        && isValidDashboardPreference(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['gaugeStyle', 'accentColor', 'darkMode', 'unitSystem', 'visibleWidgets', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(prefId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/operators/{operatorId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(operatorId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(operatorId)
+        && isValidControllerOperator(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(operatorId)
+        && isValidControllerOperator(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'vehicleLabel', 'kvdModel', 'canFlashParams', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(operatorId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

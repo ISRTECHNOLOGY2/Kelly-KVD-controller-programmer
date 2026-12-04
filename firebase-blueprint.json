@@ -1,0 +1,241 @@
+{
+  "entities": {
+    "RideProfile": {
+      "title": "RideProfile",
+      "description": "Kelly KVD controller tuning profile for a specific riding mode.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the profile owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Profile name such as Street Commute or Track Launch."
+        },
+        "modeTag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "enum": ["Eco", "Street", "Sport", "Track", "Sensorless", "Custom"],
+          "description": "Riding mode classification."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Short note describing the controller tune."
+        },
+        "params": {
+          "type": "object",
+          "description": "Kelly Jaguar KVD controller parameter map."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerId", "name", "modeTag", "description", "params", "createdAt", "updatedAt"]
+    },
+    "TelemetrySession": {
+      "title": "TelemetrySession",
+      "description": "Recorded Kelly KVD ride or bench telemetry session for historical analysis.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the session owner."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Session title."
+        },
+        "profileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Active tuning profile name during the session."
+        },
+        "durationSec": {
+          "type": "number",
+          "description": "Session duration in seconds."
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "Total distance traveled in kilometers."
+        },
+        "peakVoltage": {
+          "type": "number",
+          "description": "Maximum pack voltage observed."
+        },
+        "minVoltage": {
+          "type": "number",
+          "description": "Minimum pack voltage under load."
+        },
+        "peakCurrentA": {
+          "type": "number",
+          "description": "Peak battery current draw in amps."
+        },
+        "peakPowerW": {
+          "type": "number",
+          "description": "Peak electrical power draw in watts."
+        },
+        "peakSpeedKmh": {
+          "type": "number",
+          "description": "Peak vehicle speed in km/h."
+        },
+        "peakMotorTempC": {
+          "type": "number",
+          "description": "Peak motor temperature in Celsius."
+        },
+        "peakCtrlTempC": {
+          "type": "number",
+          "description": "Peak KVD controller temperature in Celsius."
+        },
+        "avgEfficiencyPct": {
+          "type": "number",
+          "description": "Average drivetrain efficiency percentage."
+        },
+        "totalEnergyWh": {
+          "type": "number",
+          "description": "Total energy consumed in watt-hours."
+        },
+        "samples": {
+          "type": "array",
+          "description": "Downsampled time-series telemetry points (max 120 points)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "profileName",
+        "durationSec",
+        "distanceKm",
+        "peakVoltage",
+        "minVoltage",
+        "peakCurrentA",
+        "peakPowerW",
+        "peakSpeedKmh",
+        "peakMotorTempC",
+        "peakCtrlTempC",
+        "avgEfficiencyPct",
+        "totalEnergyWh",
+        "samples",
+        "createdAt"
+      ]
+    },
+    "DashboardPreference": {
+      "title": "DashboardPreference",
+      "description": "Cloud-synced Hot Rod dashboard visual layout and glowing color settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gaugeStyle": {
+          "type": "string",
+          "enum": ["dial", "bar", "racepak"]
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "darkMode": {
+          "type": "boolean"
+        },
+        "unitSystem": {
+          "type": "string",
+          "enum": ["metric", "imperial"]
+        },
+        "visibleWidgets": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "gaugeStyle", "accentColor", "darkMode", "unitSystem", "visibleWidgets", "updatedAt"]
+    },
+    "ControllerOperator": {
+      "title": "ControllerOperator",
+      "description": "Added technician or rider user authorized to program Kelly KVD controllers.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Lead Tuner", "Shop Tech", "Rider"]
+        },
+        "vehicleLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "kvdModel": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "canFlashParams": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "role", "vehicleLabel", "kvdModel", "canFlashParams", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/RideProfile" },
+      "description": "User-owned Kelly KVD tuning profiles synced across smartphone, tablet, and desktop."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/TelemetrySession" },
+      "description": "User-owned historical ride and dyno telemetry logs."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/DashboardPreference" },
+      "description": "User-owned dashboard layout, gauge style, and glow accent preferences."
+    },
+    "/users/{userId}/operators/{operatorId}": {
+      "schema": { "$ref": "#/entities/ControllerOperator" },
+      "description": "User-owned programmer and rider operator profiles for Kelly KVD programming."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Jaguar KVD Command",
+  "description": "Real-time telemetry dashboard, Bluetooth/USB tuning workbench, and cloud ride logger for Kelly Jaguar KVD trapezoidal motor controllers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
